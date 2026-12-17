@@ -515,7 +515,7 @@ function printReport(){const pr=document.getElementById('fl-print');const r=S.re
   pr.append(h('p',null,'Вывод: '+(S.concl||'—')),h('p',null,'Отметка: '+r.mark+' (баллы '+r.score+' из '+r.max+', '+r.pct+' %). Код: '+r.code));window.print();}
 
 /* ---------- teacher pane (demo) ---------- */
-function baseUrl(){try{const o=localStorage.getItem('fl-base:'+cfg.id);if(o)return o.split('#')[0].split('?')[0];}catch(e){}if(location.protocol==='file:')return 'https://yrilyk.github.io/-/mayatnik-9.html';return location.href.split('#')[0].split('?')[0];}
+function baseUrl(){try{const o=localStorage.getItem('fl-base:'+cfg.id);if(o)return o.split('#')[0].split('?')[0];}catch(e){}if(location.protocol==='file:')return 'https://yril1107-sudo.github.io/fizlab/mayatnik-9.html';return location.href.split('#')[0].split('?')[0];}
 function loadQrLib(){return new Promise((res,rej)=>{if(window.qrcode)return res();const sc=document.createElement('script');sc.src='https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js';sc.onload=res;sc.onerror=rej;document.head.append(sc);});}
 function qrSvg(url){const q=window.qrcode(0,'M');q.addData(url);q.make();return q.createSvgTag(6,2);}
 function paneTeacher(){const p=paneBox;const local=location.protocol==='file:';
