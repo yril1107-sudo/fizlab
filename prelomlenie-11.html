@@ -176,29 +176,19 @@ function renderStart(){root.innerHTML='';root.append(h('div',{class:'fl-start'},
 
 function startStudent(v){const key='fizlab:'+cfg.id+':v'+v;const saved=load(key);
   if(saved&&saved.student){S=saved;S.mode='student';S.running=false;return workspace();}
-  V=resolveVariant(v);root.innerHTML='';
-  const name=h('input',{placeholder:'Иванов Иван',autocomplete:'name'});
-  const cls=h('input',{placeholder:'9А'});
-  const err=h('div',{style:{color:'var(--bad)',minHeight:'20px'}});
-  const go=()=>{if(norm(name.value).split(' ').length<2){err.textContent='Введите фамилию и имя полностью.';return;}if(!cls.value.trim()){err.textContent='Укажите класс.';return;}
-    S={key,mode:'student',v,student:{name:name.value.trim().replace(/\s+/g,' '),cls:cls.value.trim().toUpperCase()},startedAt:Date.now(),date:today(),table:[],ans:{},qa:{},concl:'',result:null};save();workspace();};
-  root.append(h('div',{class:'fl-start'},h('div',{class:'fl-muted'},(cfg.grade||'')+' · '+variantName(v)),h('h1',null,cfg.title),
-    h('label',null,'Фамилия и имя'),name,h('label',null,'Класс'),cls,err,
-    h('button',{class:'pri',style:{width:'100%',marginTop:'12px',padding:'12px'},onclick:go},'Начать работу'),
-    h('p',{class:'fl-muted'},'Данные установки у каждого ученика свои. Отметка выставляется автоматически после нажатия «Сдать работу». Сдать можно один раз.')));
-  name.focus();}
+  S={key,mode:'student',v,student:{name:'',cls:'',uid:String(Math.random())},startedAt:Date.now(),date:today(),table:[],ans:{},qa:{},concl:'',result:null};save();workspace();}
 
 function startDemo(){S={key:null,mode:'demo',v:'demo',student:null,startedAt:Date.now(),date:today(),table:[],ans:{},qa:{},concl:'',result:null,seed:String(Math.random())};workspace();}
 
 /* ---------- workspace ---------- */
 function workspace(){V=resolveVariant(S.v);
-  const seed=S.mode==='demo'?S.seed:(cfg.id+'|'+S.v+'|'+norm(S.student.name)+'|'+norm(S.student.cls));
+  const seed=S.mode==='demo'?S.seed:(cfg.id+'|'+S.v+'|'+(S.student.uid||''));
   api&&(api.alive=false);
   P=V.params?V.params(makeRng(seed),{variant:S.v,mode:S.mode}):{};
   S.ctrl={};S.time=0;S.running=false;S.speed=(V.timer&&V.timer.speeds&&V.timer.speeds[0])||1;
   root.innerHTML='';
   const top=h('div',{class:'fl-top'},h('h1',null,cfg.title),h('span',{class:'fl-badge'+(S.mode==='demo'?' demo':'')},variantName(S.v)),
-    S.student?h('span',{class:'fl-who'},S.student.name+', '+S.student.cls):null,clockEl=h('span',{class:'fl-clock'}));
+    clockEl=h('span',{class:'fl-clock'}));
   sceneBox=h('div',{class:'fl-scene'});
   const ctrls=h('div',{class:'fl-ctrls'});
   const stage=h('section',{class:'fl-stage'},sceneBox,ctrls);
@@ -478,7 +468,7 @@ function resultCard(r,demo){const box=h('div',{class:'fl-res'},h('div',{class:'f
   if(!demo&&r.code)box.append(h('p',null,'Код проверки: '),h('div',{class:'fl-code'},r.code));return box;}
 
 function paneResult(){const p=paneBox;
-  if(S.result){const r=S.result;p.append(h('h2',null,'Работа сдана'),h('p',{class:'fl-muted'},S.student.name+', '+S.student.cls+' · '+variantName(S.v)+' · '+r.date+' '+r.time),resultCard(r));
+  if(S.result){const r=S.result;p.append(h('h2',null,'Работа сдана'),h('p',{class:'fl-muted'},variantName(S.v)+' · '+r.date+' '+r.time),resultCard(r));
     p.append(h('p',{class:'fl-muted'},'Покажите этот экран учителю. Зелёным отмечены верные ответы, красным — ошибки (смотрите вкладки «Измерения» и «Вопросы»).'));
     if(cfg.resultsUrl)p.append(h('p',{class:'fl-muted'},r.sent?'✓ Результат отправлен учителю.':'Результат не удалось отправить. ',r.sent?null:h('button',{onclick:()=>sendResult(true)},'Отправить ещё раз')));
     p.append(h('div',{class:'fl-row'},h('button',{onclick:printReport},'🖨 Отчёт / PDF'),h('button',{onclick:()=>askPin(()=>{localStorage.removeItem(S.key);location.reload();})},'Пересдать (PIN учителя)')));return;}
@@ -499,7 +489,7 @@ function sendResult(manual){if(!cfg.resultsUrl||!S.result)return;const r=S.resul
   fetch(cfg.resultsUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
     .then(()=>{S.result.sent=true;save();if(curTab==='result')showTab('result');}).catch(()=>{if(manual)modal('Не отправлено',h('p',null,'Нет связи. Покажите результат учителю.'));});}
 function printReport(){const pr=document.getElementById('fl-print');const r=S.result;const T=V.table;pr.innerHTML='';
-  pr.append(h('h2',null,cfg.title),h('p',null,S.student.name+', '+S.student.cls+' · '+variantName(S.v)+' · '+r.date));
+  pr.append(h('h2',null,cfg.title),h('p',null,variantName(S.v)+' · '+r.date));
   if(T){const tb=h('table',null,h('tr',null,h('th',null,'№'),T.columns.map(c=>h('th',{html:c.label}))));tableRows().forEach(row=>tb.append(h('tr',null,h('td',null,String(row.i+1)),T.columns.map(c=>h('td',null,S.table[row.i][c.key]||'')))));pr.append(tb);}
   (V.answers||[]).forEach(a=>pr.append(h('p',{html:a.label+' '+(S.ans[a.key]||'—')+' '+(a.unit||'')})));
   pr.append(h('p',null,'Вывод: '+(S.concl||'—')),h('p',null,'Отметка: '+r.mark+' (баллы '+r.score+' из '+r.max+', '+r.pct+' %). Код: '+r.code));window.print();}
@@ -518,11 +508,11 @@ function paneTeacher(){const p=paneBox;const local=location.protocol==='file:';
     grid.querySelectorAll('.card').forEach((c,i)=>g.append(h('div',null,h('h2',null,'Вариант '+(i+1)),h('div',{html:c.querySelector('.qr').innerHTML}),h('p',null,urls[i]))));pr.append(h('h2',{style:{textAlign:'center'}},cfg.title),g);window.print();}},'🖨 Печать QR-листа')));
   p.append(h('h2',null,'Ответы и эталон'),h('p',{class:'fl-muted'},'Скрыто от учеников. Нужен PIN учителя.'));
   const ansBox=h('div');p.append(h('button',{onclick:()=>askPin(()=>renderKeys(ansBox))},'🔑 Показать ответы'),ansBox);
-  p.append(h('h2',null,'Проверка кода ученика'));const f={name:h('input',{placeholder:'Фамилия Имя'}),cls:h('input',{placeholder:'Класс',style:{width:'70px'}}),v:h('select',null,h('option',{value:1},'Вар. 1'),h('option',{value:2},'Вар. 2')),
+  p.append(h('h2',null,'Проверка кода ученика'));const f={v:h('select',null,h('option',{value:1},'Вар. 1'),h('option',{value:2},'Вар. 2')),
     code:h('input',{placeholder:'5-12-AB1CD',style:{width:'130px'}}),date:h('input',{type:'date',value:today()})};const out=h('div',{style:{fontWeight:700,marginTop:'6px'}});
-  p.append(h('div',{class:'fl-row'},f.name,f.cls,f.v),h('div',{class:'fl-row'},f.code,f.date,h('button',{onclick:()=>{const parts=f.code.value.trim().toUpperCase().split('-');if(parts.length<3){out.textContent='Формат кода: отметка-баллы-контроль';return;}
-    const sc=parseNum(parts[1]);const ok=codeFor(f.name.value.trim().replace(/\s+/g,' '),f.cls.value.trim().toUpperCase(),+f.v.value,+parts[0],sc,f.date.value)===f.code.value.trim().toUpperCase();
-    out.style.color=ok?'var(--ok)':'var(--bad)';out.textContent=ok?'✓ Код подлинный: отметка «'+parts[0]+'», баллы '+parts[1]:'✗ Код не совпадает (проверьте ФИО, класс, вариант и дату).';}},'Проверить')),out);
+  p.append(h('div',{class:'fl-row'},f.v),h('div',{class:'fl-row'},f.code,f.date,h('button',{onclick:()=>{const parts=f.code.value.trim().toUpperCase().split('-');if(parts.length<3){out.textContent='Формат кода: отметка-баллы-контроль';return;}
+    const sc=parseNum(parts[1]);const ok=codeFor('','',+f.v.value,+parts[0],sc,f.date.value)===f.code.value.trim().toUpperCase();
+    out.style.color=ok?'var(--ok)':'var(--bad)';out.textContent=ok?'✓ Код подлинный: отметка «'+parts[0]+'», баллы '+parts[1]:'✗ Код не совпадает (проверьте вариант и дату).';}},'Проверить')),out);
   if(cfg.resultsUrl)p.append(h('p',{class:'fl-muted'},'Результаты автоматически отправляются в таблицу учителя.'));}
 function renderKeys(box){box.innerHTML='';const pv=h('pre',{style:{whiteSpace:'pre-wrap',background:'#f3f6fa',padding:'8px',borderRadius:'8px',fontSize:'13px'}});
   pv.textContent='Скрытые параметры текущей демонстрации:\n'+Object.entries(P).map(([k,v])=>'  '+k+' = '+(typeof v==='number'?fmtSmart(v):JSON.stringify(v))).join('\n');box.append(pv);
